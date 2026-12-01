@@ -76,41 +76,35 @@ footer{padding:40px 0 60px;text-align:center;color:var(--mu);font-size:13px}
 <section id="cita"><div class="w c"><div class="eb rv">Reserva</div><h2 class="rv">Agenda tu <em>asesoría gratuita</em></h2><p class="rv" style="color:var(--mu);margin-top:18px;font-size:18px">30 minutos, sin pago. Solo separa tu espacio.</p><div class="ln" style="margin-bottom:44px"></div>
 <div class="bk rv" id="bk"></div></div></section>
 <footer>© Angélica Galvis · Piercer profesional</footer></main>
-<div id="adm" class="w" hidden></div>
+<form name="citas" method="POST" data-netlify="true" hidden><input name="subject"><input name="fecha"><input name="hora"><input name="nombre"><input name="whatsapp"><input name="piercing"></form>
 <script>
-const WA="573000000000",ADDR="Dirección del estudio (por definir)",PASS="admin123",OPEN=10*60,CLOSE=19*60,STEP=30,LEAD=120;
+const WA="573212147259",OPEN=10*60,CLOSE=19*60,STEP=30,LEAD=120; // WA: número de Angélica con código de país, sin + ni espacios
 const INT=["Lóbulo","Helix","Tragus","Conch","Daith","Rook","Industrial","Aún no lo sé"];
-const DN=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
-// Capa de datos: aquí se cambia localStorage por Supabase/Lovable Cloud en producción
-let mem=[];const DB={all(){try{return JSON.parse(localStorage.getItem("ag")||"[]")}catch(e){return mem}},save(a){mem=a;try{localStorage.setItem("ag",JSON.stringify(a))}catch(e){}}};
-const $=(s,r=document)=>r.querySelector(s),p2=n=>String(n).padStart(2,"0");
+const DN=["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],DL=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"],MN=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],ML=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const $=(s,r=document)=>r.querySelector(s),p2=n=>String(n).padStart(2,"0"),esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nowB=()=>new Date(Date.now()-5*36e5); // America/Bogota = UTC-5 fijo
 const ymd=d=>d.getUTCFullYear()+"-"+p2(d.getUTCMonth()+1)+"-"+p2(d.getUTCDate());
-const hm=m=>{const h=Math.floor(m/60),a=h>=12?"p. m.":"a. m.";return((h+11)%12+1)+":"+p2(m%60)+" "+a};
-function days(){const n=nowB(),o=[];for(let i=0;i<7;i++){const d=new Date(n.getTime()+i*864e5);o.push({k:ymd(d),w:d.getUTCDay(),n:d.getUTCDate(),m:MN[d.getUTCMonth()],t:i==0})}return o}
-function slots(day){if(day.w==0)return[];const n=nowB(),min=Math.ceil((n.getUTCHours()*60+n.getUTCMinutes()+LEAD)/STEP)*STEP,tk=DB.all().filter(b=>b.fecha==day.k).map(b=>b.hora),r=[];
-for(let m=OPEN;m+STEP<=CLOSE;m+=STEP){if(day.t&&m<min)continue;if(!tk.includes(hm(m)))r.push(m)}return r}
-let S={day:null,hora:null,done:null};
-function pick(){const ds=days();if(!S.day||!ds.find(d=>d.k==S.day)||!slots(ds.find(d=>d.k==S.day)).length){const f=ds.find(d=>slots(d).length);S.day=f?f.k:null;S.hora=null}}
-function render(){const b=$("#bk");if(S.done){const x=S.done;b.innerHTML=`<div class="ok"><div class="eb">¡Listo!</div><h3>Tu asesoría está confirmada</h3><div class="sum">Fecha: <b>${x.txt}</b><br>Hora: <b>${x.hora}</b><br>Lugar: <b></b></div><a class="btn g" id="wa" target="_blank" rel="noopener" style="padding:20px 34px">Escribirme por WhatsApp</a><p style="margin-top:20px"><button class="btn" id="nw">Hacer otra reserva</button></p></div>`;$(".sum b:last-child",b).textContent=ADDR;$("#wa").href="https://wa.me/"+WA+"?text="+encodeURIComponent(`Hola Angélica, soy ${x.nombre}. Reservé mi asesoría gratuita para el ${x.txt} a las ${x.hora}.`);$("#nw").onclick=()=>{S={day:null,hora:null,done:null};pick();render()};return}
-pick();const ds=days(),cur=ds.find(d=>d.k==S.day),sl=cur?slots(cur):[],td=ds[0];
+const hm=m=>{const h=Math.floor(m/60);return((h+11)%12+1)+":"+p2(m%60)+" "+(h>=12?"p. m.":"a. m.")};
+function days(){const n=nowB(),o=[];for(let i=0;i<7;i++){const d=new Date(n.getTime()+i*864e5);o.push({k:ymd(d),w:d.getUTCDay(),n:d.getUTCDate(),m:MN[d.getUTCMonth()],ml:ML[d.getUTCMonth()],t:i==0})}return o}
+function slots(day){if(day.w==0)return[];const n=nowB(),min=Math.ceil((n.getUTCHours()*60+n.getUTCMinutes()+LEAD)/STEP)*STEP,r=[];for(let m=OPEN;m+STEP<=CLOSE;m+=STEP){if(day.t&&m<min)continue;r.push(m)}return r}
+let S={day:null,hora:null,done:null},F={n:"",p:"",i:""};
+const keep=()=>{if($("#nm"))F={n:$("#nm").value,p:$("#ph").value,i:$("#it").value}};
+function pick(){const ds=days(),c=ds.find(d=>d.k==S.day);if(!c||!slots(c).length){const f=ds.find(d=>slots(d).length);S.day=f?f.k:null;S.hora=null}}
+function waUrl(x){const t=`Hola Angélica 👋 Quiero agendar mi asesoría gratuita.\n\n📅 Fecha: ${x.fecha}\n🕒 Hora: ${x.hora}\n👤 Nombre: ${x.nombre}\n📱 WhatsApp: ${x.tel}\n💎 Piercing: ${x.it||"Aún no lo sé"}`;return"https://wa.me/"+WA+"?text="+encodeURIComponent(t)}
+function render(){const b=$("#bk");
+if(S.done){const x=S.done;b.innerHTML=`<div class="ok"><div class="eb">Último paso</div><h3>Envía tu solicitud por WhatsApp</h3><p class="note">Se abrió WhatsApp con tus datos. Tu espacio queda separado cuando presionas <b>enviar</b>.</p><div class="sum">Fecha: <b>${esc(x.fecha)}</b><br>Hora: <b>${esc(x.hora)}</b><br>Nombre: <b>${esc(x.nombre)}</b><br>Piercing: <b>${esc(x.it||"Aún no lo sé")}</b></div><a class="btn g" id="wa" target="_blank" rel="noopener" style="padding:20px 34px">Abrir WhatsApp</a><p style="margin-top:20px"><button class="btn" id="nw">Hacer otra solicitud</button></p></div>`;$("#wa").href=waUrl(x);$("#nw").onclick=()=>{S={day:null,hora:null,done:null};pick();render()};return}
+pick();const ds=days(),cur=ds.find(d=>d.k==S.day),sl=cur?slots(cur):[];
 b.innerHTML=`<span class="lb">1 · Elige el día</span><div class="days">${ds.map(d=>`<button class="d${d.k==S.day?" on":""}" data-k="${d.k}" ${slots(d).length?"":"disabled"}>${DN[d.w]}<b>${d.n}</b>${d.m}</button>`).join("")}</div>
-${slots(td).length?"":'<p class="note" style="color:var(--gold2)">Ya no hay espacios para hoy.</p>'}
+${slots(ds[0]).length?"":'<p class="note" style="color:var(--gold2)">Ya no hay espacios para hoy.</p>'}
 <span class="lb">2 · Elige la hora <span>(30 min · hora de Colombia)</span></span><div class="hs">${sl.map(m=>`<button class="h${hm(m)==S.hora?" on":""}" data-h="${hm(m)}">${hm(m)}</button>`).join("")||'<p class="note">No hay horarios disponibles.</p>'}</div>
 <span class="lb">3 · Tus datos</span><input id="nm" placeholder="Nombre completo *" autocomplete="name"><div class="r2"><input id="ph" type="tel" inputmode="tel" placeholder="WhatsApp * (300 123 4567)" autocomplete="tel"><select id="it"><option value="">¿Qué piercing te interesa? (opcional)</option>${INT.map(i=>`<option>${i}</option>`).join("")}</select></div><p class="err" id="er"></p><button class="btn g" id="go" style="width:100%">Confirmar mi asesoría</button>`;
-b.querySelectorAll(".d").forEach(e=>e.onclick=()=>{S.day=e.dataset.k;S.hora=null;keep();render()});b.querySelectorAll(".h").forEach(e=>e.onclick=()=>{S.hora=e.dataset.h;keep();render()});$("#go").onclick=submit;restore()}
-let F={n:"",p:"",i:""};const keep=()=>{if($("#nm"))F={n:$("#nm").value,p:$("#ph").value,i:$("#it").value}},restore=()=>{$("#nm").value=F.n;$("#ph").value=F.p;$("#it").value=F.i};
+b.querySelectorAll(".d").forEach(e=>e.onclick=()=>{keep();S.day=e.dataset.k;S.hora=null;render()});b.querySelectorAll(".h").forEach(e=>e.onclick=()=>{keep();S.hora=e.dataset.h;render()});$("#go").onclick=submit;$("#nm").value=F.n;$("#ph").value=F.p;$("#it").value=F.i}
 function submit(){keep();const er=$("#er"),ph=F.p.replace(/[\s\-().]/g,"").replace(/^\+?57/,"");er.textContent="";
-if(!S.day||!S.hora)return er.textContent="Elige un día y una hora.";if(F.n.trim().split(/\s+/).length<2||F.n.trim().length<5)return er.textContent="Escribe tu nombre y apellido.";if(!/^3\d{9}$/.test(ph))return er.textContent="Escribe un WhatsApp válido de 10 dígitos (ej. 300 123 4567).";
-const cur=days().find(d=>d.k==S.day);if(!slots(cur).some(m=>hm(m)==S.hora)){S.hora=null;render();return $("#er").textContent="Ese horario acaba de ser reservado, elige otro."}
-const a=DB.all();a.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),fecha:S.day,hora:S.hora,nombre:F.n.trim(),whatsapp:"+57"+ph,interes:F.i,creado_en:new Date().toISOString()});DB.save(a);
-S.done={hora:S.hora,nombre:F.n.trim().split(" ")[0],txt:DN[cur.w]+" "+cur.n+" de "+cur.m};F={n:"",p:"",i:""};render()}
-function admin(){const on=location.hash=="#admin";$("#site").hidden=on;const a=$("#adm");a.hidden=!on;if(!on)return;
-const ok=sessionStorage.getItem("adok");if(!ok){a.innerHTML='<div class="ad"><h2>Panel</h2><br><input id="pw" type="password" placeholder="Contraseña"><button class="btn g" id="lg" style="padding:16px 34px">Entrar</button></div>';$("#lg").onclick=()=>{if($("#pw").value==PASS){try{sessionStorage.setItem("adok","1")}catch(e){}admin2()}else $("#pw").placeholder="Contraseña incorrecta"};return}admin2()}
-function admin2(){const a=$("#adm"),l=DB.all().sort((x,y)=>(x.fecha+x.hora).localeCompare(y.fecha+y.hora));a.innerHTML='<div class="ad"><h2>Citas</h2><p class="note"><a href="#" style="color:var(--gold)">← Volver a la página</a></p><div id="ls"></div></div>';const ls=$("#ls");if(!l.length)ls.innerHTML='<p class="note">Aún no hay citas.</p>';
-l.forEach(x=>{const r=document.createElement("div");r.className="row";const t=document.createElement("div");t.textContent=x.fecha+" · "+x.hora+" — "+x.nombre+" · "+x.whatsapp+(x.interes?" · "+x.interes:"");const c=document.createElement("button");c.className="btn";c.textContent="Cancelar";c.onclick=()=>{DB.save(DB.all().filter(y=>y.id!=x.id));admin2()};r.append(t,c);ls.append(r)})}
-addEventListener("hashchange",admin);
+if(!S.day||!S.hora)return er.textContent="Elige un día y una hora.";if(F.n.trim().length<5||F.n.trim().split(/\s+/).length<2)return er.textContent="Escribe tu nombre y apellido.";if(!/^3\d{9}$/.test(ph))return er.textContent="Escribe un WhatsApp válido de 10 dígitos (ej. 300 123 4567).";
+const c=days().find(d=>d.k==S.day),x={fecha:DL[c.w]+" "+c.n+" de "+c.ml,hora:S.hora,nombre:F.n.trim(),tel:"+57 "+ph,it:F.i};
+fetch("/",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams({"form-name":"citas",subject:"Nueva asesoría: "+x.nombre,fecha:x.fecha,hora:x.hora,nombre:x.nombre,whatsapp:x.tel,piercing:x.it||"Aún no lo sé"}).toString()}).catch(()=>{}); // copia de respaldo por correo (Netlify Forms)
+window.open(waUrl(x),"_blank");S.done=x;F={n:"",p:"",i:""};render()}
 const io=new IntersectionObserver(e=>e.forEach(x=>{if(x.isIntersecting){x.target.classList.add("in");io.unobserve(x.target)}}),{threshold:.12});document.querySelectorAll(".rv").forEach(e=>io.observe(e));
 document.querySelectorAll(".card,.ph").forEach(e=>e.addEventListener("pointermove",ev=>{const r=e.getBoundingClientRect();e.style.setProperty("--mx",ev.clientX-r.left+"px");e.style.setProperty("--my",ev.clientY-r.top+"px")}));
-pick();render();admin();setInterval(()=>{if(!S.done&&document.activeElement.tagName!="INPUT"&&document.activeElement.tagName!="SELECT"){keep();render()}},6e4);
+pick();render();setInterval(()=>{const a=document.activeElement.tagName;if(!S.done&&a!="INPUT"&&a!="SELECT"){keep();render()}},6e4);
 </script></body></html>
